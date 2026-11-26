@@ -164,22 +164,29 @@ async def get_current_admin(user: AdminUser) -> User:
     return user
 
 
+def is_secure_request(request: Request) -> bool:
+    forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    return request.url.scheme == "https" or forwarded == "https"
+
+
 def set_auth_cookies(
     response: Response,
     access_token: str,
     refresh_token: str,
     csrf_token: str,
     refresh_max_age: int | None = None,
+    secure: bool | None = None,
 ) -> None:
+    cookie_secure = secure if secure is not None else settings.is_production
+    cookie_samesite = "none" if cookie_secure else "lax"
     refresh_age = refresh_max_age if refresh_max_age is not None else settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
-    csrf_samesite = "none" if settings.is_production else "lax"
     response.set_cookie(
         ACCESS_TOKEN_COOKIE,
         access_token,
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         httponly=True,
-        secure=settings.is_production,
-        samesite="lax",
+        secure=cookie_secure,
+        samesite=cookie_samesite,
         path="/",
     )
     response.set_cookie(
@@ -187,8 +194,8 @@ def set_auth_cookies(
         refresh_token,
         max_age=refresh_age,
         httponly=True,
-        secure=settings.is_production,
-        samesite="lax",
+        secure=cookie_secure,
+        samesite=cookie_samesite,
         path="/",
     )
     response.set_cookie(
@@ -196,33 +203,35 @@ def set_auth_cookies(
         csrf_token,
         max_age=refresh_age,
         httponly=False,
-        secure=settings.is_production,
-        samesite=csrf_samesite,
+        secure=cookie_secure,
+        samesite=cookie_samesite,
         path="/",
     )
 
 
-def clear_auth_cookies(response: Response) -> None:
+def clear_auth_cookies(response: Response, secure: bool | None = None) -> None:
+    cookie_secure = secure if secure is not None else settings.is_production
+    cookie_samesite = "none" if cookie_secure else "lax"
     response.delete_cookie(
         ACCESS_TOKEN_COOKIE,
         path="/",
-        secure=settings.is_production,
+        secure=cookie_secure,
         httponly=True,
-        samesite="lax",
+        samesite=cookie_samesite,
     )
     response.delete_cookie(
         REFRESH_TOKEN_COOKIE,
         path="/",
-        secure=settings.is_production,
+        secure=cookie_secure,
         httponly=True,
-        samesite="lax",
+        samesite=cookie_samesite,
     )
     response.delete_cookie(
         CSRF_TOKEN_COOKIE,
         path="/",
-        secure=settings.is_production,
+        secure=cookie_secure,
         httponly=False,
-        samesite="none" if settings.is_production else "lax",
+        samesite=cookie_samesite,
     )
 
 

@@ -15,6 +15,7 @@ from app.core.security import (
     clear_auth_cookies,
     decode_token,
     get_current_user,
+    is_secure_request,
     set_auth_cookies,
     token_from_request,
     verify_csrf_token,
@@ -175,6 +176,7 @@ async def login(
         tokens["refresh_token"],
         tokens["csrf_token"],
         tokens["refresh_expires_in"],
+        secure=is_secure_request(request),
     )
     return TokenOut(**tokens, user=profile_from_user(user))
 
@@ -204,6 +206,7 @@ async def refresh(
         tokens["refresh_token"],
         tokens["csrf_token"],
         tokens["refresh_expires_in"],
+        secure=is_secure_request(request),
     )
     return TokenOut(**tokens, user=profile_from_user(user))
 
@@ -220,7 +223,7 @@ async def logout(
         await verify_csrf_token(request)
 
     await logout_service(db, _resolve_refresh_token(payload, request))
-    clear_auth_cookies(response)
+    clear_auth_cookies(response, secure=is_secure_request(request))
     return MessageOut(message="Logged out successfully.")
 
 
