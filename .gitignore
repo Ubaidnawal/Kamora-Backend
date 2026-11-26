@@ -1,0 +1,33 @@
+# Dependencies/build
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Environment/secrets (keep examples only)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*secret*
+*credential*
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local logs/temp
+*.log
+tmp_*
+
+# Uploads (keep placeholder only)
+uploads/*
+!uploads/.gitkeep
+
+# Agent/tool local metadata
+.agents/
