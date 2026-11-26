@@ -172,6 +172,7 @@ def set_auth_cookies(
     refresh_max_age: int | None = None,
 ) -> None:
     refresh_age = refresh_max_age if refresh_max_age is not None else settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+    csrf_samesite = "none" if settings.is_production else "lax"
     response.set_cookie(
         ACCESS_TOKEN_COOKIE,
         access_token,
@@ -196,7 +197,7 @@ def set_auth_cookies(
         max_age=refresh_age,
         httponly=False,
         secure=settings.is_production,
-        samesite="lax",
+        samesite=csrf_samesite,
         path="/",
     )
 
@@ -221,7 +222,7 @@ def clear_auth_cookies(response: Response) -> None:
         path="/",
         secure=settings.is_production,
         httponly=False,
-        samesite="lax",
+        samesite="none" if settings.is_production else "lax",
     )
 
 

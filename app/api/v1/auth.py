@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rate_limit import limiter
 from app.core.security import (
+    CSRF_TOKEN_COOKIE,
     REFRESH_TOKEN_COOKIE,
     TOKEN_TYPE_ACCESS,
     clear_auth_cookies,
@@ -256,14 +257,25 @@ async def verify_email(request: Request, payload: VerifyEmailIn, db: DbSession) 
 @router.get("/session")
 async def session(request: Request, db: DbSession) -> dict[str, object]:
     token = token_from_request(request)
+    csrf_token = request.cookies.get(CSRF_TOKEN_COOKIE) or ""
     if token:
         try:
             payload = decode_token(token, TOKEN_TYPE_ACCESS)
             user = await get_profile(db, str(payload["sub"]))
-            return {"authenticated": True, "has_refresh": bool(request.cookies.get(REFRESH_TOKEN_COOKIE)), "user": profile_from_user(user)}
+            return {
+                "authenticated": True,
+                "has_refresh": bool(request.cookies.get(REFRESH_TOKEN_COOKIE)),
+                "user": profile_from_user(user),
+                "csrf_token": csrf_token,
+            }
         except HTTPException:
             pass
-    return {"authenticated": False, "has_refresh": bool(request.cookies.get(REFRESH_TOKEN_COOKIE)), "user": None}
+    return {
+        "authenticated": False,
+        "has_refresh": bool(request.cookies.get(REFRESH_TOKEN_COOKIE)),
+        "user": None,
+        "csrf_token": csrf_token,
+    }
 
 
 @router.get("/me", response_model=ProfileOut)
